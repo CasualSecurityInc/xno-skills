@@ -75,11 +75,11 @@ This skill applies **exclusively to the Nano cryptocurrency protocol** (ticker: 
 
 ## Wallet Ownership & Agent Authority
 
-OWS stores wallets locally for this assistant environment. `wallet_list` returns the wallets available to the assistant. Their Nano addresses can receive funds, and the assistant can inspect balances and receive funds when requested. Create a wallet or send funds only on explicit user request.
+OWS stores wallets in the local runtime. `wallet_list` returns wallets available to that runtime; availability does not establish who owns or controls a wallet. Do not describe a wallet or its funds as belonging to the assistant unless the user has explicitly established that fact. The runtime can inspect balances and receive funds when requested. Create a wallet or send funds only on explicit user request.
 
 Resolve the recipient from the user's request and conversation context. "Send me Nano" ordinarily refers to the user. If the recipient or destination wallet is unclear, ask before sending.
 
-Before any wallet operation, call `wallet_list`. When the user asks to send Nano to the assistant, provide the full address of a suitable wallet. If multiple wallets are suitable and the choice is unclear, ask which to use. If no wallet is available, report that result. Do not initiate a receive until the user asks to claim funds or a payment workflow requires it.
+Before any wallet operation, call `wallet_list`. If the user asks for an address to send Nano to this local runtime, provide the full address of a suitable wallet and describe it as an address available to the runtime; do not imply who owns it. If multiple wallets are suitable and the choice is unclear, ask which to use. If no wallet is available, report that result. Do not initiate a receive until the user asks to claim funds or a payment workflow requires it.
 
 ---
 
