@@ -95,12 +95,12 @@ If the client supports MCP, set it up as a "stdio" type MCP server.
 
 **Preferred — global install** (avoids `npx` concurrency issues that cause handshake failures):
 
-    npm install -g xno-skills@6.2.1
+    npm install -g xno-skills@6.2.2
     xno-skills mcp
 
 **Fallback** (only if global install is not possible):
 
-    npx -y xno-skills@6.2.1 mcp
+    npx -y xno-skills@6.2.2 mcp
 
 > **Why not `npx` by default?** When multiple agent sessions start concurrently, `npx` can fail during package resolution — the second process exits before the MCP handshake completes. A global install eliminates this race.
 
@@ -127,7 +127,7 @@ xno-skills --help              # or: bunx -y xno-skills --help
 
 ### 3. Wallet creation and lifecycle
 
-Create a wallet only on explicit user request. Ask for a name if missing. Call `wallet_create` with `{"name":"treasury"}` or run `xno-skills wallet create --name treasury` when using the CLI. The bundled `@open-wallet-standard/core` dependency writes to the local OWS vault and the command returns only `name` and the Nano `address`. No global `ows` install or `ows` executable is required — the bundled runtime is used directly. If the runtime is missing, show the npm install command and wait for the user to run it. [Wallet creation source](https://github.com/CasualSecurityInc/xno-skills/blob/v6.2.1/src/nano-actions.ts)
+Create a wallet only on explicit user request. Ask for a name if missing. Call `wallet_create` with `{"name":"treasury"}` or run `xno-skills wallet create --name treasury` when using the CLI. The bundled `@open-wallet-standard/core` dependency writes to the local OWS vault and the command returns only `name` and the Nano `address`. No global `ows` install or `ows` executable is required — the bundled runtime is used directly. If the runtime is missing, show the npm install command and wait for the user to run it. [Wallet creation source](https://github.com/CasualSecurityInc/xno-skills/blob/v6.2.2/src/nano-actions.ts)
 
 For wallet **import, rename, or delete**: `xno-skills` does not expose these. If the optional `ows` skill is installed in the environment, delegate to it. Otherwise, tell the user that these operations need the optional [Open Wallet Standard](https://github.com/open-wallet-standard/core) tooling (installable with `npx skills add open-wallet-standard/core@ows`).
 
