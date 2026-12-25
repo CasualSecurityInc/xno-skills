@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "xno-skills@6.3.0",
+        "xno-skills@6.4.0",
         "mcp"
       ]
     }

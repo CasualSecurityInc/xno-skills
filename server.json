@@ -7,12 +7,12 @@
     "url": "https://github.com/CasualSecurityInc/xno-skills",
     "source": "github"
   },
-  "version": "6.3.0",
+  "version": "6.4.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "xno-skills",
-      "version": "6.3.0",
+      "version": "6.4.0",
       "transport": {
         "type": "stdio"
       },

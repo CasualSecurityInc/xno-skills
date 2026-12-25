@@ -1,7 +1,7 @@
 {
   "name": "xno-skills",
   "mcpName": "io.github.CasualSecurityInc/xno-skills",
-  "version": "6.3.0",
+  "version": "6.4.0",
   "description": "The Nano (XNO) toolkit for AI agents and developers. Send, receive, check balances, and manage payment requests without ever handling private keys.",
   "type": "module",
   "main": "./dist/cjs/index.js",

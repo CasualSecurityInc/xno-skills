@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Nano (XNO) cryptocurrency toolkit for AI agents",
-    "version": "6.3.0"
+    "version": "6.4.0"
   },
   "plugins": [
     {
@@ -16,7 +16,7 @@
         "source": "github",
         "repo": "CasualSecurityInc/xno-skills"
       },
-      "version": "6.3.0",
+      "version": "6.4.0",
       "license": "MIT",
       "category": "crypto",
       "keywords": [
@@ -32,7 +32,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "xno-skills@6.3.0",
+            "xno-skills@6.4.0",
             "mcp"
           ]
         }
