@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.CasualSecurityInc/xno-skills",
+  "title": "xno-skills",
+  "description": "Nano (XNO) wallets for AI agents: send, receive and request payments without handling keys.",
+  "repository": {
+    "url": "https://github.com/CasualSecurityInc/xno-skills",
+    "source": "github"
+  },
+  "version": "6.3.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "xno-skills",
+      "version": "6.3.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "XNO_MAX_SEND",
+          "description": "Maximum XNO per send (default 1.0)",
+          "isRequired": false
+        },
+        {
+          "name": "NANO_RPC_URL",
+          "description": "Override the Nano node RPC endpoint",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

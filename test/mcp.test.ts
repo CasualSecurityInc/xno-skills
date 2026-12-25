@@ -154,6 +154,10 @@ describe('MCP Server Integration', () => {
     }
   });
 
+  it('tells the host how to start', () => {
+    expect(client.getInstructions()).toContain('wallet_list');
+  });
+
   it('should list all available tools', async () => {
     const result = await client.listTools();
     const toolNames = result.tools.map((t) => t.name);

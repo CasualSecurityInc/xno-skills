@@ -1,16 +1,19 @@
 # xno-skills
 
-> A TypeScript library, CLI, and MCP server for Nano (XNO) cryptocurrency. Pairs with Open Wallet Standard (OWS) for secure key custody — send, receive, change representatives, convert units, validate addresses, sign/verify messages, and payment request workflows.
+> CLI, MCP server, AI agent skill and TypeScript library for Nano (XNO). Create wallets, send, receive, change representatives, and request and verify payments. Keys stay in a local Open Wallet Standard (OWS) vault; agents never handle seeds or private keys.
 
-All wallet custody delegates to OWS. Agents never handle seeds or mnemonics directly. All amounts use BigInt — never JS `Number` for raw units.
+Install with `npm install -g --allow-scripts=xno-skills xno-skills`, or run the MCP server with `npx -y xno-skills mcp`. Sends are capped at 1.0 XNO by default. Amounts are strings or BigInt, never floating-point numbers.
 
-## Essential
+## Docs
 
-- [README.md](README.md): Full documentation — installation, CLI usage, MCP server setup, API reference (seed/mnemonic derivation, BIP44, Legacy, unit conversion, QR codes, security notes)
-- [AGENTS.md](AGENTS.md): Non-discoverable agent conventions — OWS requirement, ESM `.js` imports, spending limits, persistence paths, MCP tooling patterns
+- [README.md](README.md): Installation, CLI commands, MCP client setup, security notes
+- [skills/nano/SKILL.md](skills/nano/SKILL.md): How an agent should use the tools
+- [LIBRARY.md](LIBRARY.md): TypeScript library API
+- [REVIEWING.md](REVIEWING.md): Zero-funds walkthrough of the MCP tools
+- [SECURITY.md](SECURITY.md): Threat model and how to report a vulnerability
 
 ## Source
 
-- [src/index.ts](src/index.ts): Public API exports
-- [src/cli.ts](src/cli.ts): CLI implementation (wallets, balance, send, receive, change, submit-block, history, sign/verify, convert, qr, validate, rpc, block construction)
-- [src/mcp.ts](src/mcp.ts): MCP server — wallet custody, payment requests, allowances
+- [src/cli.ts](src/cli.ts): CLI
+- [src/mcp.ts](src/mcp.ts): MCP server
+- [src/nano-actions.ts](src/nano-actions.ts): Wallet operations shared by the CLI and MCP server

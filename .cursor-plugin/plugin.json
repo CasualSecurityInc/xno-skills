@@ -1,0 +1,19 @@
+{
+  "name": "xno-skills",
+  "description": "The Nano (XNO) toolkit for AI agents and developers. Send, receive, check balances, and manage payment requests without ever handling private keys.",
+  "version": "6.3.0",
+  "author": {
+    "name": "Casual Security Inc"
+  },
+  "homepage": "https://github.com/CasualSecurityInc/xno-skills#readme",
+  "repository": "https://github.com/CasualSecurityInc/xno-skills",
+  "license": "MIT",
+  "keywords": [
+    "nano",
+    "xno",
+    "wallet",
+    "micropayments",
+    "mcp"
+  ],
+  "logo": "assets/logo.svg"
+}

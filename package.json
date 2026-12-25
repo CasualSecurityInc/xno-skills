@@ -1,5 +1,6 @@
 {
   "name": "xno-skills",
+  "mcpName": "io.github.CasualSecurityInc/xno-skills",
   "version": "6.3.0",
   "description": "The Nano (XNO) toolkit for AI agents and developers. Send, receive, check balances, and manage payment requests without ever handling private keys.",
   "type": "module",
@@ -55,11 +56,15 @@
     "cryptocurrency",
     "nanocurrency",
     "wallet",
-    "bip39",
-    "bip44",
     "ed25519",
     "blake2b",
-    "blockchain"
+    "blockchain",
+    "mcp",
+    "mcp-server",
+    "ai-agent",
+    "agent-skills",
+    "micropayments",
+    "crypto-payments"
   ],
   "author": "Casual Security Inc",
   "repository": {

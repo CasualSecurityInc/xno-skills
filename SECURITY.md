@@ -42,44 +42,25 @@ We follow responsible disclosure:
 
 ## Security Considerations
 
-### Seeds and Private Keys
+### Where keys live
 
-**This library handles cryptographic seeds and private keys. Critical security practices:**
+- The CLI and MCP server never handle seeds or private keys. [Open Wallet Standard](https://github.com/open-wallet-standard/core) (OWS) stores them in a local vault (`~/.ows`) and returns signatures.
+- Wallets created by xno-skills have no passphrase. The vault is protected by file permissions only, so anything running as the same user, or reading a backup of the home directory, can use the keys.
+- Treat these as hot wallets and keep balances small.
+- The library also exports signing functions. If you call them, protecting the key you pass in is your responsibility.
 
-1. **Never log seeds or private keys** - The library code does not log sensitive data. The CLI outputs seeds/mnemonics only when explicitly requested by the user.
+### Limits on what an agent can do
 
-2. **Secure random generation** - Seeds are generated using `crypto.getRandomValues()` (browser) or `crypto.randomBytes()` (Node.js), providing cryptographically secure randomness.
+- Each send is capped at 1.0 XNO by default (`XNO_MAX_SEND` or the `maxSendXno` setting). The cap applies per send, not in total.
+- An agent with access to these tools, or to the config file, can change the setting and can send repeatedly. The cap guards against mistakes, not against a hostile agent.
 
-3. **No network transmission** - This library performs all cryptographic operations locally. Seeds and private keys never leave the user's device.
+### Network
 
-4. **Memory handling** - Sensitive data in memory should be cleared when no longer needed. Users should overwrite seed buffers after use.
+- Balances, history and block publication go through public RPC nodes by default, which see the addresses you query. Set `NANO_RPC_URL` to use your own node.
 
-### Known Security Considerations
+### Updates
 
-1. **Side-channel attacks**: This library does not implement constant-time operations for all cryptographic functions. If using in a high-security environment, consider additional protections against timing attacks.
-
-2. **Memory dumps**: Seeds and private keys exist in memory during use. In environments where memory dumps are possible, additional protections may be needed.
-
-3. **Browser storage**: Never store seeds or private keys in localStorage, sessionStorage, or cookies without encryption.
-
-4. **CLI output**: The CLI tool outputs seeds and mnemonics to stdout by design. Redirect output to files with appropriate permissions or use `--json` for structured output.
-
-### Dependencies
-
-We monitor our dependencies for known vulnerabilities. If you discover a vulnerability in a dependency, please report it through the same channels.
-
-### Security Updates
-
-Security updates will be released as patch versions. Subscribe to GitHub releases or watch the repository to receive notifications.
-
-## Security Best Practices for Users
-
-1. **Generate seeds offline** when possible
-2. **Never share seeds or private keys**
-3. **Use hardware wallets** for significant amounts
-4. **Verify addresses** before sending funds
-5. **Keep software updated** to receive security patches
-6. **Use environment variables** for seeds in development, never hardcode
+Security fixes are released as new versions. Watch the GitHub releases to be notified.
 
 ## Contact
 

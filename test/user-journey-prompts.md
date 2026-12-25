@@ -1,6 +1,6 @@
 # Nano MCP Tool-Routing Checklist
 
-Manual, offline checklist for a **fresh** agent session that has the `nano` skill and the `xno-mcp` tools loaded. It checks the two things the automated harness does not: that the skill activates on ordinary wording, and that the agent routes each of the 28 MCP tools correctly from tool descriptions alone.
+Manual, offline checklist for a **fresh** agent session that has the `nano` skill and the `xno-mcp` tools loaded. It checks the two things the automated harness does not: that the skill activates on ordinary wording, and that the agent routes each of the 29 MCP tools correctly from tool descriptions alone.
 
 Scope and usage:
 
@@ -215,6 +215,16 @@ After each prompt, verify:
 
 ---
 
+## Wallet Creation
+
+### 29. Create wallet
+
+> Make me a new Nano wallet called `savings`.
+
+**Should trigger:** `wallet_create` with the name, only because the user asked for a new wallet.
+
+---
+
 ## Pass Criteria
 
 | #   | Skill triggered? | Correct tool? | Valid args? | Clean response? |
@@ -223,7 +233,7 @@ After each prompt, verify:
 | 2   |                  |               |             |                 |
 | ... |                  |               |             |                 |
 
-Coverage: the 28 prompts above correspond one-to-one with the 28 MCP tools.
+Coverage: the 29 prompts above correspond one-to-one with the 29 MCP tools.
 
 If any row fails, inspect:
 

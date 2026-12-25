@@ -144,6 +144,51 @@ try {
   process.exit(1);
 }
 
+function writeManifest(relativePath, manifest) {
+  const path = resolve(__dirname, '..', relativePath);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`[generate-server-card] Wrote ${relativePath}`);
+}
+
+// Cursor / Grok Build plugin. The skills/ directory is discovered automatically.
+writeManifest('.cursor-plugin/plugin.json', {
+  name: pkg.name,
+  description: pkg.description,
+  version: pkg.version,
+  author: { name: pkg.author },
+  homepage: pkg.homepage,
+  repository: 'https://github.com/CasualSecurityInc/xno-skills',
+  license: pkg.license,
+  keywords: ['nano', 'xno', 'wallet', 'micropayments', 'mcp'],
+  logo: 'assets/logo.svg',
+});
+writeManifest('mcp.json', { mcpServers: { 'xno-mcp': mcpServerEntry } });
+
+// Official MCP Registry entry. Its name must equal package.json "mcpName".
+writeManifest('server.json', {
+  $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+  name: pkg.mcpName,
+  title: 'xno-skills',
+  // The registry limits descriptions to 100 characters.
+  description: 'Nano (XNO) wallets for AI agents: send, receive and request payments without handling keys.',
+  repository: { url: 'https://github.com/CasualSecurityInc/xno-skills', source: 'github' },
+  version: pkg.version,
+  packages: [
+    {
+      registryType: 'npm',
+      identifier: pkg.name,
+      version: pkg.version,
+      transport: { type: 'stdio' },
+      packageArguments: [{ type: 'positional', value: 'mcp' }],
+      environmentVariables: [
+        { name: 'XNO_MAX_SEND', description: 'Maximum XNO per send (default 1.0)', isRequired: false },
+        { name: 'NANO_RPC_URL', description: 'Override the Nano node RPC endpoint', isRequired: false },
+      ],
+    },
+  ],
+});
+
 const card = {
   serverInfo: {
     name: pkg.name,

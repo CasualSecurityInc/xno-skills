@@ -77,6 +77,17 @@ const READONLY_EXTERNAL = {
 } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+/** Publishes an irreversible block, and calling it twice publishes twice. */
+const IRREVERSIBLE = { ...DESTRUCTIVE, idempotentHint: false, openWorldHint: true } as const;
+
+const SERVER_INSTRUCTIONS = [
+  'Nano (XNO) wallet tools. Keys stay in the local OWS vault: never ask for, generate or handle seeds or private keys.',
+  'Start with wallet_list to see existing wallets and system_diag to check the setup.',
+  'Call wallet_create only when the user asks for a new wallet.',
+  'Confirm the destination and amount with the user before wallet_send; sends cannot be reversed and are capped by XNO_MAX_SEND or the maxSendXno setting.',
+  'Use payment_create and payment_status to request and verify incoming payments.',
+  'Pending funds are not spendable until wallet_receive has run.',
+].join('\n');
 
 // ---------------------------------------------------------------------------
 // Shared input schema fragments
@@ -199,7 +210,10 @@ const walletBalance = z.object({
 });
 
 function createMcpServer() {
-  const mcpServer = new McpServer({ name: 'xno-mcp', version }, { capabilities: { tools: {}, resources: {} } });
+  const mcpServer = new McpServer(
+    { name: 'xno-mcp', version },
+    { capabilities: { tools: {}, resources: {} }, instructions: SERVER_INSTRUCTIONS },
+  );
   mcpServer.registerResource(
     'payment-requests',
     'xno-payment-requests://list',
@@ -537,7 +551,7 @@ function createMcpServer() {
         amountXno: z.string().describe('Amount to send in XNO (e.g. "0.01")'),
         rpcUrl: rpcUrlParam,
       },
-      annotations: WRITE,
+      annotations: IRREVERSIBLE,
     },
     async (args, extra) => {
       try {
@@ -569,7 +583,7 @@ function createMcpServer() {
         representative: z.string().describe('New representative Nano address (nano_...)'),
         rpcUrl: rpcUrlParam,
       },
-      annotations: WRITE,
+      annotations: IRREVERSIBLE,
     },
     async (args, extra) => {
       try {
@@ -603,7 +617,7 @@ function createMcpServer() {
         subtype: z.enum(['send', 'receive', 'open', 'change']).describe('Block subtype'),
         rpcUrl: rpcUrlParam,
       },
-      annotations: WRITE,
+      annotations: IRREVERSIBLE,
     },
     async (args, extra) => {
       try {

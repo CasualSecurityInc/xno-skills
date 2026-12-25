@@ -4,6 +4,9 @@
 # are excluded or neither: formatting one and not the other just moves the churn.
 mcpb/
 .claude-plugin/marketplace.json
+.cursor-plugin/
+mcp.json
+server.json
 
 # Vendored smithery CLI, not our source.
 package/
