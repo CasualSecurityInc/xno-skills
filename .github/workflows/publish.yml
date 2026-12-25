@@ -93,6 +93,18 @@ jobs:
         if: steps.registry.outputs.published != 'true'
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
 
+      # The registry checks that the npm version exists, which lags `npm publish`.
+      - name: Wait for npm to serve this version
+        if: steps.registry.outputs.published != 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          for attempt in $(seq 1 60); do
+            curl --fail --silent --output /dev/null "https://registry.npmjs.org/xno-skills/${VERSION}" && exit 0
+            sleep 10
+          done
+          echo "xno-skills@${VERSION} is still not on npm after 10 minutes" >&2
+          exit 1
+
       - name: Publish to the MCP Registry
         if: steps.registry.outputs.published != 'true'
         env:
