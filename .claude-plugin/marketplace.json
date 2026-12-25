@@ -31,7 +31,9 @@
         "xno-mcp": {
           "command": "npx",
           "args": [
-            "xno-mcp"
+            "-y",
+            "xno-skills@6.3.0",
+            "mcp"
           ]
         }
       }

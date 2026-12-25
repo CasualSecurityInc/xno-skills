@@ -97,6 +97,10 @@ const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf-
 const marketplaceDir = resolve(__dirname, '../.claude-plugin');
 mkdirSync(marketplaceDir, { recursive: true });
 
+// Every shipped config must name our own package: `npx <other-name>` would run
+// whatever is registered on npm under that name, next to the user's wallets.
+const mcpServerEntry = { command: 'npx', args: ['-y', `${pkg.name}@${pkg.version}`, 'mcp'] };
+
 const marketplace = {
   $schema: 'https://json.schemastore.org/claude-code-marketplace.json',
   name: 'casual-security-inc',
@@ -122,10 +126,7 @@ const marketplace = {
       keywords: ['nano', 'xno', 'cryptocurrency', 'wallet', 'mcp'],
       strict: false,
       mcpServers: {
-        'xno-mcp': {
-          command: 'npx',
-          args: ['xno-mcp'],
-        },
+        'xno-mcp': mcpServerEntry,
       },
     },
   ],
