@@ -42,4 +42,9 @@ export function redactUrlForLog(value: string): string {
   }
 }
 
+/** Redact every URL embedded in free text, such as an error message. */
+export function redactUrlsInText(text: string): string {
+  return text.replace(/https?:\/\/[^\s'",)\]]+/g, redactUrlForLog);
+}
+
 export { DEFAULT_RPC_URLS };

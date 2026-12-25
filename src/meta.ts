@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { basename, delimiter, dirname, resolve } from 'node:path';
+import { redactUrlForLog } from './config.js';
 import { version } from './version.js';
 
 const require = createRequire(import.meta.url);
@@ -11,7 +12,7 @@ type InvocationMethod =
 export type EnvVarEntry = {
   name: string;
   defaultValue: string;
-  effectiveValue: string | undefined;
+  effectiveValue: string | null;
   description: string;
 };
 
@@ -30,6 +31,7 @@ export type SystemInfo = {
   effectiveRpcUrls: string[];
   effectiveWorkUrls: string[];
   advisory?: string;
+  pathAdvisory?: string;
 };
 
 export function getEffectiveLocalPowRecommended(fallback: () => boolean = () => false): boolean {
@@ -40,7 +42,13 @@ export function getEffectiveLocalPowRecommended(fallback: () => boolean = () => 
 }
 
 function detectInvocation(): InvocationMethod {
-  const scriptPath = process.argv[1] || '';
+  let scriptPath = process.argv[1] || '';
+  try {
+    // A global bin is a symlink into lib/node_modules.
+    scriptPath = realpathSync(scriptPath);
+  } catch {
+    /* keep the unresolved path */
+  }
   const npmExecPath = process.env.npm_execpath || '';
 
   if (scriptPath.includes('_npx') || scriptPath.includes('.npm/_npx')) return 'npx';
@@ -49,12 +57,7 @@ function detectInvocation(): InvocationMethod {
   if (scriptPath.includes('pnpm-store') || scriptPath.includes('.pnpm')) {
     return scriptPath.includes('_npx') ? 'pnpm-dlx' : 'pnpm-global';
   }
-  if (
-    scriptPath.includes('/usr/local/lib/node_modules') ||
-    scriptPath.includes('/opt/homebrew/lib/node_modules') ||
-    scriptPath.includes('/usr/lib/node_modules')
-  )
-    return 'npm-global';
+  if (scriptPath.includes('/lib/node_modules/')) return 'npm-global';
   if (scriptPath.includes('/node_modules/.bin/')) return 'npm-local';
   if (scriptPath.endsWith('.ts') || scriptPath.includes('/src/')) return 'source';
   return 'unknown';
@@ -70,8 +73,22 @@ function getOwsInfo(): { version: string; path: string } | null {
   }
 }
 
+function redactUrlList(value: string): string {
+  return value.split(',').filter(Boolean).map(redactUrlForLog).join(',');
+}
+
+/** Warn when the running \`xno-skills\` command lives in a directory that is not on PATH. */
+function getPathAdvisory(scriptPath: string): string | undefined {
+  if (basename(scriptPath) !== 'xno-skills') return undefined;
+  const binDir = dirname(scriptPath);
+  // The repository's own bin/ shim is not an installed command.
+  if (detectInvocation() === 'source' || basename(binDir) !== 'bin') return undefined;
+  const onPath = (process.env.PATH ?? '').split(delimiter).some((entry) => entry && resolve(entry) === binDir);
+  return onPath ? undefined : `${binDir} is not on PATH. Add it, or use the absolute path ${scriptPath}.`;
+}
+
 function getEnvVars(): EnvVarEntry[] {
-  return [
+  const entries: Array<Omit<EnvVarEntry, 'effectiveValue'> & { effectiveValue: string | undefined }> = [
     {
       name: 'XNO_MAX_SEND',
       defaultValue: '1.0',
@@ -98,7 +115,7 @@ function getEnvVars(): EnvVarEntry[] {
     },
     {
       name: 'XNO_MCP_HOME',
-      defaultValue: '<installed-dir>/.xno-mcp',
+      defaultValue: '~/.xno-mcp',
       effectiveValue: process.env.XNO_MCP_HOME,
       description: 'Directory for config, requests, and transaction state',
     },
@@ -127,6 +144,11 @@ function getEnvVars(): EnvVarEntry[] {
       description: 'Override the directory holding one JSON file per transaction',
     },
   ];
+  return entries.map((entry) => {
+    const value = entry.effectiveValue;
+    if (value === undefined) return { ...entry, effectiveValue: null };
+    return { ...entry, effectiveValue: entry.name.endsWith('_URL') ? redactUrlList(value) : value };
+  });
 }
 
 export function getSystemInfo(overrides?: {
@@ -147,19 +169,20 @@ export function getSystemInfo(overrides?: {
     ows: getOwsInfo(),
     environment: {
       mockOws: process.env.XNO_MCP_MOCK_OWS === 'true',
-      nanoRpcUrl: process.env.NANO_RPC_URL,
-      nanoWorkUrl: process.env.NANO_WORK_URL,
+      nanoRpcUrl: process.env.NANO_RPC_URL && redactUrlList(process.env.NANO_RPC_URL),
+      nanoWorkUrl: process.env.NANO_WORK_URL && redactUrlList(process.env.NANO_WORK_URL),
       xnoMcpHome: process.env.XNO_MCP_HOME,
       xnoLocalPowRecommended: process.env.XNO_FORCE_LOCAL_POW,
     },
     envVars: getEnvVars(),
     localPowRecommended,
-    effectiveRpcUrls: overrides?.effectiveRpcUrls ?? [],
-    effectiveWorkUrls,
+    effectiveRpcUrls: (overrides?.effectiveRpcUrls ?? []).map(redactUrlForLog),
+    effectiveWorkUrls: effectiveWorkUrls.map(redactUrlForLog),
     advisory:
       !localPowRecommended && effectiveWorkUrls.length > 0
-        ? `Run \`xno-skills rpc probe-caps ${effectiveWorkUrls[0]}\` to verify remote PoW support.`
+        ? `Run \`xno-skills rpc probe-caps ${redactUrlForLog(effectiveWorkUrls[0])}\` to verify remote PoW support.`
         : undefined,
+    pathAdvisory: getPathAdvisory(scriptPath),
   };
 }
 
@@ -192,11 +215,14 @@ export function formatSystemInfo(info: SystemInfo): string {
   if (info.advisory) {
     lines.push(`Advisory: ${info.advisory}`);
   }
+  if (info.pathAdvisory) {
+    lines.push(`Advisory: ${info.pathAdvisory}`);
+  }
 
   lines.push('');
   lines.push('env vars:');
   for (const v of info.envVars) {
-    const eff = v.effectiveValue !== undefined ? v.effectiveValue : '(unset)';
+    const eff = v.effectiveValue ?? '(unset)';
     lines.push(`  ${v.name}`);
     lines.push(`    default:  ${v.defaultValue}`);
     lines.push(`    current:  ${eff}`);

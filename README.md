@@ -77,9 +77,21 @@ npx skills add open-wallet-standard/core@ows
 To install the CLI, AI agent skills, and wallet dependencies, run:
 
 ```bash
-npm install -g xno-skills && npx -y skills add CasualSecurityInc/xno-skills -g -y --all
+npm install -g --allow-scripts=xno-skills xno-skills && npx -y skills add CasualSecurityInc/xno-skills -g -y --all
 xno-skills --help
 ```
+
+If `xno-skills` is not found after a global install, npm's bin directory is not on your `PATH`:
+
+```bash
+export PATH="$(npm prefix -g)/bin:$PATH"
+```
+
+MCP hosts often start servers with a minimal `PATH`. In that case, paste the absolute path printed by `command -v xno-skills` as `"command"` in the configurations below. JSON does not expand `$(...)`, and the host must also be able to find `node`.
+
+Config, payment requests, and transaction history are stored in `~/.xno-mcp` (override with `XNO_MCP_HOME`). Versions up to 6.2.2 stored them inside the installed package; upgrading with npm copies them out automatically. npm 12 runs that install script only when allowed, which `--allow-scripts=xno-skills` in the command above does.
+
+New accounts delegate to Nano Foundation representative #4 unless you set `defaultRepresentative` in the config or pass `--representative` to `xno-skills receive`. Accounts opened with an earlier version keep their representative; use `xno-skills change-rep` to move them.
 
 To upgrade an existing installation, rerun the same command. Reinstall the Nano skill and restart any MCP clients that use `xno-skills mcp` afterwards. Existing OWS wallet data stays in the local vault and needs no migration. Use a supported Node.js LTS release such as 22, 24, or 26.
 
@@ -168,7 +180,7 @@ Exposes Nano wallet functions as tools for AI agents (Claude Desktop, Cursor, Co
 **Preferred** (global install — avoids `npx` concurrency handshake failures):
 
 ```bash
-npm install -g xno-skills
+npm install -g --allow-scripts=xno-skills xno-skills
 ```
 
 ```json

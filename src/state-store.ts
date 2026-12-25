@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,46 @@ function getInstalledDir(): string {
 function getHomeDir(): string {
   const envHome = process.env.XNO_MCP_HOME;
   if (envHome && envHome.trim()) return path.resolve(envHome);
-  return path.join(getInstalledDir(), '.xno-mcp');
+  const home = path.join(os.homedir(), '.xno-mcp');
+  migrateInstalledDirState(path.join(getInstalledDir(), '.xno-mcp'), home);
+  return home;
+}
+
+const migratedHomes = new Set<string>();
+
+/**
+ * State used to live inside the install directory, where an upgrade may remove it.
+ * Best effort and silent: copy whatever is still there, without overwriting and
+ * without deleting the source. A failure never blocks the command being run.
+ */
+export function migrateInstalledDirState(from: string, to: string): void {
+  const key = `${from}\0${to}`;
+  if (migratedHomes.has(key)) return;
+  try {
+    if (!isMissing(from)) {
+      // One line per source already copied, so deleted records are not brought back.
+      const marker = path.join(to, '.migrated-from-install-dir');
+      const done = isMissing(marker) ? [] : fs.readFileSync(marker, 'utf8').split('\n');
+      if (!done.includes(from)) {
+        copyMissingFiles(from, to);
+        writeFileAtomic(marker, [...done.filter(Boolean), from].join('\n'));
+      }
+    }
+    migratedHomes.add(key);
+  } catch {
+    // Left unmarked, so the next run tries again.
+  }
+}
+
+function copyMissingFiles(from: string, to: string): void {
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const target = path.join(to, entry.name);
+    if (entry.isDirectory()) copyMissingFiles(source, target);
+    else if (entry.isFile() && !entry.name.endsWith('.tmp') && isMissing(target)) {
+      writeFileAtomic(target, fs.readFileSync(source, 'utf8'));
+    }
+  }
 }
 
 function getConfigPath(): string {

@@ -6,7 +6,7 @@ On-demand configuration reference for `xno-mcp` / xno-skills. Load this when you
 
 - Public RPC nodes (`rainstorm.city`, `nanoslo.0x.no/proxy`, `rpc.nano.to`)
 - PoW: local WASM/GPU by default; falls back to remote via the first RPC node when local is not performant
-- Representative: `nano_3arg3asgtigae3xckabaaewkx3bzsh7nwz7jkmjos79ihyaxwphhm6qgjps4`
+- Representative: `nano_3dmtrrws3pocycmbqwawk6xs7446qxa36fcncush4s1pejk16ksbmakis78m`
 - Max per send: `1.0 XNO`
 
 ## Config file behavior

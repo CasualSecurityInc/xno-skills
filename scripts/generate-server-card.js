@@ -17,11 +17,18 @@ if (!existsSync(mcpEntry)) {
 }
 
 import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// The server loads its state directory on start; a build must not touch the real one.
+const stateHome = mkdtempSync(join(tmpdir(), 'xno-build-'));
+process.on('exit', () => rmSync(stateHome, { recursive: true, force: true }));
 
 function requestToolList() {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [mcpEntry], {
-      env: { ...process.env, XNO_MCP_MOCK_OWS: 'true' },
+      env: { ...process.env, XNO_MCP_MOCK_OWS: 'true', XNO_MCP_HOME: stateHome },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 

@@ -1,7 +1,13 @@
 import { createNodePowEngine, NanoClient, WorkProvider, recommendLocalPow } from '@openrai/nano-core/node';
 import { workDifficultyToThreshold, type NanoClient as CoreNanoClient } from '@openrai/nano-core';
 import { getEffectiveLocalPowRecommended } from './meta.js';
-import { DEFAULT_RPC_URLS, redactUrlForLog, resolveEffectiveRpcUrls, resolveEffectiveWorkUrls } from './config.js';
+import {
+  DEFAULT_RPC_URLS,
+  redactUrlForLog,
+  redactUrlsInText,
+  resolveEffectiveRpcUrls,
+  resolveEffectiveWorkUrls,
+} from './config.js';
 import { DEFAULT_TIMEOUT_MS, type NanoReaders } from './nano-actions.js';
 import {
   nanoRpcCall,
@@ -89,6 +95,7 @@ export function createNanoRuntime(options: NanoRuntimeOptions): {
           log('(cached) Local PoW recommended');
         }
         const startedAt = Date.now();
+        let fallbackReason: string | undefined;
         if (workUrls.length > 0) {
           // The node's work_generate RPC speaks canonical hex only, so resolve the
           // difficulty before the wire. The local provider below takes the name directly.
@@ -103,18 +110,20 @@ export function createNanoRuntime(options: NanoRuntimeOptions): {
               { timeoutMs: effectivePowTimeoutMs(config) },
             );
             log(`pow.generate ok remote elapsedMs=${Date.now() - startedAt}`);
-            return res.work;
+            return { work: res.work, source: 'remote', ms: Date.now() - startedAt };
           } catch (error) {
+            fallbackReason = `remote work_generate failed: ${redactUrlsInText(describeError(error))}`;
             log(
-              `pow.generate remote fail elapsedMs=${Date.now() - startedAt} error=${describeError(error)}, falling back to local`,
+              `pow.generate remote fail elapsedMs=${Date.now() - startedAt} ${fallbackReason}, falling back to local`,
             );
           }
         }
         log(`pow.generate start hash=${hash.slice(0, 12)} difficulty=${difficulty} local=true`);
         try {
           const work = await client.workProvider.generate(hash, difficulty);
-          log(`pow.generate ok elapsedMs=${Date.now() - startedAt}`);
-          return work;
+          const ms = Date.now() - startedAt;
+          log(`pow.generate ok elapsedMs=${ms}`);
+          return { work, source: 'local', ms, fallbackReason };
         } catch (error) {
           log(`pow.generate fail elapsedMs=${Date.now() - startedAt} error=${describeError(error)}`);
           throw error;

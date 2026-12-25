@@ -95,7 +95,7 @@ If the client supports MCP, set it up as a "stdio" type MCP server.
 
 **Preferred — global install** (avoids `npx` concurrency issues that cause handshake failures):
 
-    npm install -g xno-skills@6.2.2
+    npm install -g --allow-scripts=xno-skills xno-skills@6.2.2
     xno-skills mcp
 
 **Fallback** (only if global install is not possible):

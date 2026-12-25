@@ -18,7 +18,7 @@ import {
 } from './rpc.js';
 
 export const DEFAULT_TIMEOUT_MS = 15000;
-export const DEFAULT_REPRESENTATIVE = 'nano_3arg3asgtigae3xckabaaewkx3bzsh7nwz7jkmjos79ihyaxwphhm6qgjps4';
+export const DEFAULT_REPRESENTATIVE = 'nano_3dmtrrws3pocycmbqwawk6xs7446qxa36fcncush4s1pejk16ksbmakis78m';
 const ZERO_32_HEX = '0'.repeat(64);
 const MOCK_TX_HASH = '0'.repeat(64);
 
@@ -82,6 +82,15 @@ export type NanoActionContext = {
   logScope?: string;
 };
 
+/** How the proof of work for a block was produced. */
+export type WorkInfo = {
+  source: 'local' | 'remote';
+  ms: number;
+  fallbackReason?: string;
+};
+
+export type WorkResult = WorkInfo & { work: string };
+
 export type NanoReaders = {
   accountInfo: (address: string) => Promise<AccountInfoResponse | NanoRpcErrorResponse>;
   accountBalance: (address: string) => Promise<{ balance: string; pending: string }>;
@@ -89,7 +98,7 @@ export type NanoReaders = {
   accountsReceivable?: (addresses: string[], count: number) => Promise<Record<string, ReceivableItem[]>>;
   receivable: (address: string, count: number) => Promise<ReceivableItem[]>;
   accountHistory: (address: string, count: number) => Promise<AccountHistoryEntry[]>;
-  workGenerate?: (hash: string, difficulty: string | WorkDifficulty) => Promise<string>;
+  workGenerate?: (hash: string, difficulty: string | WorkDifficulty) => Promise<string | WorkResult>;
   process?: (
     block: Record<string, unknown>,
     subtype: 'send' | 'receive' | 'open' | 'change',
@@ -143,11 +152,14 @@ export type SubmitBlockResult = {
   hash: string;
   address: string;
   subtype: 'send' | 'receive' | 'open' | 'change';
+  work?: WorkInfo;
 };
 
 export type ReceiveResult = {
   address: string;
-  received: Array<{ hash: string; sendHash: string; source?: string; amountRaw: string }>;
+  received: Array<{ hash: string; sendHash: string; source?: string; amountRaw: string; work?: WorkInfo }>;
+  /** The account's representative: the existing one, or the one chosen for the open block. */
+  representative: string;
   balanceRaw: string;
   balanceXno: string;
 };
@@ -158,12 +170,14 @@ export type SendResult = {
   to: string;
   amountRaw: string;
   amountXno: string;
+  work?: WorkInfo;
 };
 
 export type ChangeResult = {
   hash: string;
   address: string;
   representative: string;
+  work?: WorkInfo;
 };
 
 export type SignMessageResult = {
@@ -220,7 +234,7 @@ async function signWorkAndProcess(
   index: number,
   readers: NanoReaders,
   logScope: string,
-): Promise<{ txHash: string }> {
+): Promise<{ txHash: string; work?: WorkInfo }> {
   const blockHex = buildNanoStateBlockHex(blockInput);
   const blockHash = hashNanoStateBlockHex(blockInput).toUpperCase();
 
@@ -247,8 +261,14 @@ async function signWorkAndProcess(
   const workRoot = subtype === 'open' ? blockInput.accountPublicKey : blockInput.previous;
 
   let work: string;
+  let workInfo: WorkInfo | undefined;
   if (readers.workGenerate) {
-    work = await readers.workGenerate(workRoot, difficulty);
+    const generated = await readers.workGenerate(workRoot, difficulty);
+    if (typeof generated === 'string') {
+      work = generated;
+    } else {
+      ({ work, ...workInfo } = generated);
+    }
   } else {
     // Fallback: ask OWS to do it the old way (legacy path, no config control)
     try {
@@ -295,7 +315,7 @@ async function signWorkAndProcess(
     wrapError(error, 'BLOCK_SUBMIT_FAILED', 'submit_block', `Failed to broadcast ${subtype} block`, {}, true);
   }
 
-  return { txHash: processed.hash };
+  return { txHash: processed.hash, work: workInfo };
 }
 
 export function isRpcError(resp: NanoRpcErrorResponse | AccountInfoResponse): resp is NanoRpcErrorResponse {
@@ -580,10 +600,10 @@ export async function executeReceive(
   const pending = options.onlyHash ? receivable.filter((item) => item.hash === options.onlyHash) : receivable;
   if (!pending.length) {
     const bal = opened ? (info as AccountInfoResponse).balance : '0';
-    return { address: account.address, received: [], balanceRaw: bal, balanceXno: rawToNano(bal) };
+    return { address: account.address, received: [], representative, balanceRaw: bal, balanceXno: rawToNano(bal) };
   }
 
-  const received: Array<{ hash: string; sendHash: string; source?: string; amountRaw: string }> = [];
+  const received: ReceiveResult['received'] = [];
   let currentFrontier = opened ? (info as AccountInfoResponse).frontier : ZERO_32_HEX;
   let currentBalance = opened ? BigInt((info as AccountInfoResponse).balance) : 0n;
   let isOpened = opened;
@@ -629,7 +649,13 @@ export async function executeReceive(
       );
     }
 
-    received.push({ hash: submitted.txHash, sendHash: item.hash, source: item.source, amountRaw: item.amount });
+    received.push({
+      hash: submitted.txHash,
+      sendHash: item.hash,
+      source: item.source,
+      amountRaw: item.amount,
+      work: submitted.work,
+    });
     currentFrontier = submitted.txHash;
     currentBalance = BigInt(newBalance);
     isOpened = true;
@@ -652,6 +678,7 @@ export async function executeReceive(
   return {
     address: account.address,
     received,
+    representative,
     balanceRaw: currentBalance.toString(),
     balanceXno: rawToNano(currentBalance.toString()),
   };
@@ -824,7 +851,14 @@ export async function executeSend(
     timestamp: new Date().toISOString(),
   });
 
-  return { hash: submitted.txHash, from: account.address, to: destination, amountRaw, amountXno };
+  return {
+    hash: submitted.txHash,
+    from: account.address,
+    to: destination,
+    amountRaw,
+    amountXno,
+    work: submitted.work,
+  };
 }
 
 export async function executeChange(
@@ -943,7 +977,7 @@ export async function executeChange(
     timestamp: new Date().toISOString(),
   });
 
-  return { hash: submitted.txHash, address: account.address, representative };
+  return { hash: submitted.txHash, address: account.address, representative, work: submitted.work };
 }
 
 export async function submitPreparedBlock(
@@ -987,7 +1021,7 @@ export async function submitPreparedBlock(
   }
 
   await report(ctx, 2, 2, `submit-block: submitted ${submitted.txHash}`);
-  return { hash: submitted.txHash, address: account.address, subtype };
+  return { hash: submitted.txHash, address: account.address, subtype, work: submitted.work };
 }
 
 export async function signWalletMessage(

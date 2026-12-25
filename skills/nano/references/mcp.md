@@ -48,6 +48,12 @@ Fallback (if global install is not possible):
 3. Claude Code:
   claude mcp add xno npx -y xno-skills@6.2.2 mcp
 
+If your MCP host starts servers with a minimal PATH, use the absolute path
+printed by `command -v xno-skills` as "command" (JSON does not expand $(...)).
+The host must also be able to find `node`.
+If `xno-skills` is not found after a global install:
+  export PATH="$(npm prefix -g)/bin:$PATH"
+
 To run the MCP server directly in this terminal:
   xno-skills mcp        (if globally installed)
   npx -y xno-skills mcp (fallback)

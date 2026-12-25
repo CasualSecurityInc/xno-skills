@@ -4,13 +4,19 @@
  * Writes skills/nano/references/<subcommand>.md for every subcommand.
  */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { writeFileSync, mkdirSync, mkdtempSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const refsDir = resolve(__dirname, '../skills/nano/references');
 const cliPath = resolve(__dirname, '../bin/xno-skills');
+
+// Running the CLI loads its state directory; a build must not touch the real one.
+const stateHome = mkdtempSync(join(tmpdir(), 'xno-build-'));
+process.env.XNO_MCP_HOME = stateHome;
+process.on('exit', () => rmSync(stateHome, { recursive: true, force: true }));
 
 function runHelp(args) {
   try {

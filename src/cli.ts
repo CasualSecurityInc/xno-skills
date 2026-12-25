@@ -163,34 +163,46 @@ program
   // .option('--index <n>', 'Nano account index', (value) => parseInt(value, 10), 0)
   .option('--hash <hash>', 'Receive only this send block hash')
   .option('--count <n>', 'Max receivable blocks to consider', (value) => parseInt(value, 10), 10)
+  .option('--representative <address>', 'Representative for the open block of a new account')
   .option('-j, --json', 'Output in JSON format')
-  .action(async (options: { wallet: string; hash?: string; count: number; json?: boolean }) => {
-    try {
-      const result = await executeReceive(
-        options.wallet,
-        config.rpcUrl || process.env.NANO_RPC_URL,
-        { config, logScope: 'xno-cli' },
-        readersFor(),
-        {
-          index: 0,
-          count: options.count,
-          onlyHash: options.hash,
-        },
-      );
-      printJsonOrText(result, options, () => {
-        if (result.received.length === 0) {
-          console.log('No pending blocks.');
-          return;
+  .action(
+    async (options: { wallet: string; hash?: string; count: number; representative?: string; json?: boolean }) => {
+      try {
+        const result = await executeReceive(
+          options.wallet,
+          config.rpcUrl || process.env.NANO_RPC_URL,
+          { config, logScope: 'xno-cli' },
+          readersFor(),
+          {
+            index: 0,
+            count: options.count,
+            onlyHash: options.hash,
+            representative: options.representative,
+          },
+        );
+        if (
+          options.representative &&
+          result.representative !== options.representative.trim().replace(/^xrb_/, 'nano_')
+        ) {
+          console.error(
+            `Note: --representative was not applied because the account is already open with ${result.representative}. Use \`xno-skills change-rep\` to change it.`,
+          );
         }
-        for (const entry of result.received) {
-          console.log(`Received ${rawToNano(entry.amountRaw)} XNO in block ${entry.hash}`);
-        }
-        console.log(`Balance: ${result.balanceXno} XNO`);
-      });
-    } catch (error) {
-      exitWithError(error);
-    }
-  });
+        printJsonOrText(result, options, () => {
+          if (result.received.length === 0) {
+            console.log('No pending blocks.');
+            return;
+          }
+          for (const entry of result.received) {
+            console.log(`Received ${rawToNano(entry.amountRaw)} XNO in block ${entry.hash}`);
+          }
+          console.log(`Balance: ${result.balanceXno} XNO`);
+        });
+      } catch (error) {
+        exitWithError(error);
+      }
+    },
+  );
 
 program
   .command('send')
@@ -946,6 +958,12 @@ Fallback (if global install is not possible):
 
 3. Claude Code:
   claude mcp add xno npx -y xno-skills@6.2.2 mcp
+
+If your MCP host starts servers with a minimal PATH, use the absolute path
+printed by \`command -v xno-skills\` as "command" (JSON does not expand $(...)).
+The host must also be able to find \`node\`.
+If \`xno-skills\` is not found after a global install:
+  export PATH="$(npm prefix -g)/bin:$PATH"
 
 To run the MCP server directly in this terminal:
   xno-skills mcp        (if globally installed)

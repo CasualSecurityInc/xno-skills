@@ -25,7 +25,10 @@ const versionPin = (src) =>
       /xno-skills@(?:latest|\d+\.\d+\.\d+)(?=\s+xno-mcp|["']?,\s*["']mcp["']|\s+mcp\b)/g,
       `xno-skills@${packageJson.version}`,
     )
-    .replace(/(?<=npm install -g )xno-skills@(?:latest|\d+\.\d+\.\d+)/g, `xno-skills@${packageJson.version}`);
+    .replace(
+      /(?<=npm install -g (?:--allow-scripts=xno-skills )?)xno-skills@(?:latest|\d+\.\d+\.\d+)/g,
+      `xno-skills@${packageJson.version}`,
+    );
 
 for (const rel of ['skills/nano/SKILL.md', 'README.md', 'src/cli.ts']) {
   const filePath = resolve(__dirname, '..', rel);

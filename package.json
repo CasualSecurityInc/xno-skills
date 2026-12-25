@@ -22,7 +22,8 @@
     "!dist/**/.xno-mcp",
     "!dist/**/.xno-mcp/**",
     "assets",
-    "skills"
+    "skills",
+    "scripts/migrate-state.mjs"
   ],
   "scripts": {
     "preversion": "node scripts/assert-clean-worktree.js --all && npm test && node scripts/assert-clean-worktree.js --all",
@@ -44,6 +45,7 @@
     "postbuild:esm": "node scripts/generate-server-card.js && node scripts/generate-cli-refs.js",
     "prepack": "rm -rf dist && npm run build && npm run build:cjs",
     "pack:mcpb": "bash scripts/pack-mcpb.sh",
+    "postinstall": "node scripts/migrate-state.mjs",
     "prepare": "husky",
     "test:wallet-create:docker": "bash scripts/test-wallet-create-docker.sh"
   },
